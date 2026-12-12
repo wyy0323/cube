@@ -385,13 +385,44 @@
   function restoreInitialView() {
     var saved = readDataset();
     if (saved && loadText(saved.text, saved.label || '上次导入的数据', false)) return;
-    loadDemo(true);
+    showEmptyDashboard();
+  }
+
+  /* 未导入任何数据时的空白主界面：指标统一显示「—」 */
+  function showEmptyDashboard() {
+    state.parsed = null;
+    state.analysis = null;
+    state.solves = [];
+    state.sessionId = '1';
+    state.solvePick = 'all';
+
+    el.landing.hidden = true;
+    el.dashboard.hidden = false;
+    el.fileChip.hidden = true;
+    el.pastePanel.hidden = true;
+
+    el.sessionSelect.innerHTML = '<option value="all">—</option>';
+    el.solveSelect.innerHTML = '<option value="all">—</option>';
+    el.rangeSelect.value = 'all';
+    el.rangeSelect.disabled = true;
+
+    el.dashTitle.textContent = '分析概览';
+    el.dashMeta.textContent = '尚未导入数据';
+
+    var labels = ['成绩总数', '最好单次', '平均成绩', '当前 Ao5', '当前 Ao12', '当前 Ao100', '平均手速', '平均步数'];
+    var html = '';
+    for (var i = 0; i < labels.length; i++) {
+      html += kpi(labels[i], '—', '', '暂无数据');
+    }
+    el.kpiGrid.innerHTML = html;
+
+    el.insightList.innerHTML = '<li>导入 csTimer 导出的成绩后，这里会自动生成关键洞察。</li>';
   }
 
   function showLanding() {
     el.dashboard.hidden = true;
     el.landing.hidden = false;
-    el.btnBackDash.hidden = !state.parsed;
+    el.btnBackDash.hidden = false;
     el.pastePanel.hidden = true;
     el.fileInput.value = '';
     hideChartTooltip();
@@ -400,7 +431,8 @@
 
   function showDashboard() {
     if (!state.parsed) {
-      showLanding();
+      showEmptyDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     el.landing.hidden = true;
