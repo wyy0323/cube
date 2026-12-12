@@ -18,6 +18,8 @@
 
   var el = {};
 
+  var DATA_KEY = 'cube-analyzer:dataset';
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -73,7 +75,6 @@
   function init() {
     el.landing = $('landing');
     el.dashboard = $('dashboard');
-    el.headerActions = $('headerActions');
     el.fileChip = $('fileChip');
     el.dropzone = $('dropzone');
     el.fileInput = $('fileInput');
@@ -135,8 +136,11 @@
     el.onlyOutlier = $('onlyOutlier');
     el.loadMore = $('loadMore');
     el.tabs = $('tabs');
+    el.btnImport = $('btnImport');
+    el.btnBackDash = $('btnBackDash');
 
     bindEvents();
+    restoreInitialView();
   }
 
   function bindEvents() {
@@ -185,12 +189,17 @@
         return;
       }
       el.pasteError.textContent = '';
-      loadText(text, '粘贴的数据');
+      loadText(text, '粘贴的数据', true);
     });
 
-    $('btnDemo').addEventListener('click', loadDemo);
-    $('btnDemoTop').addEventListener('click', loadDemo);
-    $('btnReimport').addEventListener('click', reset);
+    $('btnDemo').addEventListener('click', function () {
+      loadDemo();
+    });
+    $('btnDemoTop').addEventListener('click', function () {
+      loadDemo();
+    });
+    el.btnImport.addEventListener('click', showLanding);
+    el.btnBackDash.addEventListener('click', showDashboard);
 
     el.tabs.addEventListener('click', function (e) {
       var btn = e.target.closest('.tab');
@@ -278,7 +287,7 @@
     }
     var reader = new FileReader();
     reader.onload = function () {
-      loadText(String(reader.result || ''), file.name);
+      loadText(String(reader.result || ''), file.name, true);
     };
     reader.onerror = function () {
       toast('读取文件失败，请重试', 'error');
@@ -286,14 +295,14 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  function loadText(text, label) {
+  function loadText(text, label, persist) {
     var parsed;
     try {
       parsed = CSTParser.parse(text);
     } catch (err) {
       if (!el.pastePanel.hidden) el.pasteError.textContent = err.message;
       toast(err.message, 'error');
-      return;
+      return false;
     }
 
     state.parsed = parsed;
@@ -313,11 +322,12 @@
     el.onlyOutlier.checked = false;
     el.rangeSelect.value = 'all';
     el.fileChip.textContent = label + ' · ' + parsed.total + ' 次';
-    el.headerActions.hidden = false;
+    el.fileChip.hidden = false;
     el.landing.hidden = true;
     el.dashboard.hidden = false;
     el.pastePanel.hidden = true;
     el.pasteError.textContent = '';
+    if (persist) saveDataset(text, label);
 
     populateSessions();
     setTab('overview');
@@ -327,6 +337,7 @@
     if (parsed.warnings && parsed.warnings.length) {
       toast(parsed.warnings[0]);
     }
+    return true;
   }
 
   function populateSessions() {
@@ -345,32 +356,58 @@
     el.sessionSelect.value = state.sessionId;
   }
 
-  function loadDemo() {
+  function loadDemo(silent) {
     var text = CSTDemo.build();
-    loadText(text, '示例数据（自动生成）');
-    toast('已载入示例数据，可直接体验各项分析');
+    loadText(text, '示例数据（自动生成）', false);
+    if (!silent) toast('已载入示例数据，可直接体验各项分析');
   }
 
-  function reset() {
-    state.parsed = null;
-    state.solves = [];
-    state.analysis = null;
-    state.fileName = '';
-    state.sessionId = '1';
-    state.range = 'all';
-    state.onlyOutlier = false;
-    state.recordLimit = 100;
-    state.solvePick = 'all';
-    closeSolveModal();
+  /* 记住上一次导入的数据，下次打开直接进入主界面 */
+  function saveDataset(text, label) {
+    try {
+      localStorage.setItem(DATA_KEY, JSON.stringify({ text: text, label: label }));
+    } catch (err) {
+      /* 超出存储容量时静默忽略，不影响本次分析 */
+    }
+  }
+
+  function readDataset() {
+    try {
+      var raw = localStorage.getItem(DATA_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      return data && data.text ? data : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function restoreInitialView() {
+    var saved = readDataset();
+    if (saved && loadText(saved.text, saved.label || '上次导入的数据', false)) return;
+    loadDemo(true);
+  }
+
+  function showLanding() {
     el.dashboard.hidden = true;
     el.landing.hidden = false;
-    el.headerActions.hidden = true;
-    el.fileChip.textContent = '';
-    el.fileInput.value = '';
-    el.pasteArea.value = '';
+    el.btnBackDash.hidden = !state.parsed;
     el.pastePanel.hidden = true;
+    el.fileInput.value = '';
     hideChartTooltip();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showDashboard() {
+    if (!state.parsed) {
+      showLanding();
+      return;
+    }
+    el.landing.hidden = true;
+    el.dashboard.hidden = false;
+    closeSolveModal();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    refresh();
   }
 
   /* ---------------- 数据筛选 ---------------- */
