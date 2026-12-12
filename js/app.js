@@ -5,6 +5,7 @@
   var state = {
     parsed: null,
     fileName: '',
+    rawText: '',
     sessionId: '1',
     range: 'all',
     solves: [],
@@ -137,6 +138,7 @@
     el.loadMore = $('loadMore');
     el.tabs = $('tabs');
     el.btnImport = $('btnImport');
+    el.btnSave = $('btnSave');
     el.btnBackDash = $('btnBackDash');
 
     bindEvents();
@@ -189,15 +191,13 @@
         return;
       }
       el.pasteError.textContent = '';
-      loadText(text, '粘贴的数据', true);
+      loadText(text, '粘贴的数据', false);
     });
 
     $('btnDemo').addEventListener('click', function () {
       loadDemo();
     });
-    $('btnDemoTop').addEventListener('click', function () {
-      loadDemo();
-    });
+    el.btnSave.addEventListener('click', saveCurrent);
     el.btnImport.addEventListener('click', showLanding);
     el.btnBackDash.addEventListener('click', showDashboard);
 
@@ -287,7 +287,7 @@
     }
     var reader = new FileReader();
     reader.onload = function () {
-      loadText(String(reader.result || ''), file.name, true);
+      loadText(String(reader.result || ''), file.name, false);
     };
     reader.onerror = function () {
       toast('读取文件失败，请重试', 'error');
@@ -295,7 +295,7 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  function loadText(text, label, persist) {
+  function loadText(text, label) {
     var parsed;
     try {
       parsed = CSTParser.parse(text);
@@ -307,6 +307,7 @@
 
     state.parsed = parsed;
     state.fileName = label;
+    state.rawText = text;
     var best = parsed.sessions[0];
     for (var i = 1; i < parsed.sessions.length; i++) {
       if (parsed.sessions[i].solves.length > best.solves.length) best = parsed.sessions[i];
@@ -327,7 +328,6 @@
     el.dashboard.hidden = false;
     el.pastePanel.hidden = true;
     el.pasteError.textContent = '';
-    if (persist) saveDataset(text, label);
 
     populateSessions();
     setTab('overview');
@@ -356,10 +356,20 @@
     el.sessionSelect.value = state.sessionId;
   }
 
-  function loadDemo(silent) {
+  function loadDemo() {
     var text = CSTDemo.build();
-    loadText(text, '示例数据（自动生成）', false);
-    if (!silent) toast('已载入示例数据，可直接体验各项分析');
+    loadText(text, '示例数据（自动生成）');
+    toast('已载入示例数据，可直接体验各项分析');
+  }
+
+  /* 顶部「保存数据」：把当前数据保存到浏览器本地 */
+  function saveCurrent() {
+    if (!state.parsed || !state.rawText) {
+      toast('请先导入数据再保存');
+      return;
+    }
+    saveDataset(state.rawText, state.fileName || '已保存的数据');
+    toast('已保存到本地浏览器，下次打开自动载入');
   }
 
   /* 记住上一次导入的数据，下次打开直接进入主界面 */
@@ -384,7 +394,7 @@
 
   function restoreInitialView() {
     var saved = readDataset();
-    if (saved && loadText(saved.text, saved.label || '上次导入的数据', false)) return;
+    if (saved && loadText(saved.text, saved.label || '上次导入的数据')) return;
     showEmptyDashboard();
   }
 
@@ -393,6 +403,8 @@
     state.parsed = null;
     state.analysis = null;
     state.solves = [];
+    state.rawText = '';
+    state.fileName = '';
     state.sessionId = '1';
     state.solvePick = 'all';
 
