@@ -23,16 +23,19 @@
       <span>csTimer 成绩洞察</span>
     </div>
   </div>
-  <div class="header-actions" id="headerActions" hidden>
-    <span class="file-chip" id="fileChip"></span>
-    <button class="btn ghost" id="btnReimport" type="button">重新导入</button>
+  <div class="header-actions" id="headerActions">
+    <span class="file-chip" id="fileChip" hidden></span>
+    <button class="btn primary" id="btnImport" type="button">导入数据</button>
     <button class="btn ghost" id="btnDemoTop" type="button">示例数据</button>
   </div>
 </header>
 
 <main>
   <!-- ==================== 导入页 ==================== -->
-  <section class="landing" id="landing">
+  <section class="landing" id="landing" hidden>
+    <div class="landing-bar">
+      <button class="btn ghost" id="btnBackDash" type="button" hidden>← 返回主界面</button>
+    </div>
     <div class="hero">
       <div class="hero-badge"><span class="pulse-dot"></span>本地分析 · 数据不上传服务器</div>
       <h1>把每一次转动<br><span class="grad-text">变成下一次进步</span></h1>
