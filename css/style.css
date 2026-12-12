@@ -242,8 +242,14 @@ code {
 .landing {
   max-width: 1080px;
   margin: 0 auto;
-  padding: clamp(36px, 7vh, 80px) clamp(18px, 4vw, 32px) 40px;
+  padding: clamp(24px, 4vh, 48px) clamp(18px, 4vw, 32px) 40px;
   animation: fadeUp 0.5s ease both;
+}
+
+.landing-bar {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 8px;
 }
 
 .hero {
@@ -1177,6 +1183,14 @@ code {
 
   .app-header {
     padding: 12px 16px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .file-chip {
+    display: none;
   }
 
   .brand-text span {
